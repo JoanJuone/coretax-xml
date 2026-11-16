@@ -2,6 +2,7 @@ import { formatCents, toCents } from './money'
 import type { Amount } from './money'
 import type { GoodService, Issue, TaxInvoice, TaxInvoiceBatch } from './types'
 import { validateTaxInvoices } from './validate'
+import { UNREPRESENTABLE } from './chars'
 
 /** Thrown by `buildTaxInvoiceXml` when the data has error-severity issues. */
 export class CoretaxValidationError extends Error {
@@ -23,18 +24,20 @@ export interface BuildOptions {
   validate?: boolean
 }
 
-// Characters XML 1.0 cannot carry, even escaped.
-// eslint-disable-next-line no-control-regex
-const UNREPRESENTABLE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/
-
 function text(value: unknown): string {
   if (value === undefined || value === null) return ''
   const raw = String(value)
   if (UNREPRESENTABLE.test(raw)) {
     throw new TypeError('coretax-xml: teks memuat karakter kontrol yang tidak dapat ditulis ke XML.')
   }
-  return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  // A raw CR would be turned into a line feed by any XML parser.
+  return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r/g, '&#13;')
 }
+
+const isBlank = (value: unknown): boolean =>
+  value === undefined || value === null || (typeof value === 'string' && value.trim() === '')
+
+const orDefault = (value: unknown, fallback: string): unknown => (isBlank(value) ? fallback : value)
 
 function amount(value: Amount): string {
   const cents = toCents(value)
@@ -50,7 +53,7 @@ function goodService(item: GoodService): string[] {
   return [
     '\t\t\t\t<GoodService>',
     element(t, 'Opt', text(item.kind)),
-    element(t, 'Code', text(item.code ?? '000000')),
+    element(t, 'Code', text(orDefault(item.code, '000000'))),
     element(t, 'Name', text(item.name)),
     element(t, 'Unit', text(item.unit)),
     element(t, 'Price', amount(item.price)),
@@ -68,10 +71,13 @@ function goodService(item: GoodService): string[] {
 
 function taxInvoice(invoice: TaxInvoice): string[] {
   const t = '\t\t\t'
+  // The template asks for "-" here when the buyer has an NPWP; DJP's sample XML leaves it empty.
+  const documentNumber =
+    invoice.buyerIdType === 'TIN' && invoice.buyerDocumentNumber?.trim() === '-' ? undefined : invoice.buyerDocumentNumber
   return [
     '\t\t<TaxInvoice>',
     element(t, 'TaxInvoiceDate', text(invoice.date)),
-    element(t, 'TaxInvoiceOpt', text(invoice.type ?? 'Normal')),
+    element(t, 'TaxInvoiceOpt', text(orDefault(invoice.type, 'Normal'))),
     element(t, 'TrxCode', text(invoice.transactionCode)),
     element(t, 'AddInfo', text(invoice.additionalInfo)),
     element(t, 'CustomDoc', text(invoice.supportingDocument)),
@@ -82,7 +88,7 @@ function taxInvoice(invoice: TaxInvoice): string[] {
     element(t, 'BuyerTin', text(invoice.buyerTin)),
     element(t, 'BuyerDocument', text(invoice.buyerIdType)),
     element(t, 'BuyerCountry', text(invoice.buyerCountry)),
-    element(t, 'BuyerDocumentNumber', text(invoice.buyerDocumentNumber)),
+    element(t, 'BuyerDocumentNumber', text(documentNumber)),
     element(t, 'BuyerName', text(invoice.buyerName)),
     // "BuyerAdress" is the spelling Coretax expects.
     element(t, 'BuyerAdress', text(invoice.buyerAddress)),

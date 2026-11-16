@@ -53,7 +53,9 @@ describe('buildTaxInvoiceXml', () => {
   })
 
   test("DJP's sample data passes validation with warnings only", () => {
+    // DJP's sample XML writes IND (India) as the country of a buyer with an NPWP.
     expect(validateTaxInvoices(sample).map((i) => `${i.code}:${i.severity}`)).toEqual([
+      'country.notIndonesia:warning',
       'buyerName.empty:warning',
       'buyerAddress.empty:warning',
     ])

@@ -37,8 +37,12 @@ npx coretax-xml faktur faktur.json -o faktur.xml
 Dari dua berkas CSV yang kolomnya sama dengan lembar `Faktur` dan `DetailFaktur` di templat Excel DJP:
 
 ```bash
-npx coretax-xml faktur --faktur faktur.csv --detail detail.csv --npwp 1090000000002325 -o faktur.xml
+npx coretax-xml faktur --faktur faktur.csv --detail detail.csv -o faktur.xml
 ```
+
+Lembar `Faktur` DJP diawali baris `NPWP Penjual`; NPWP penjual diambil dari situ. Bila baris itu tidak ada, tambahkan `--npwp 1090000000002325`.
+
+Tanggal di CSV ditulis `DD/MM/YYYY` dengan dua digit (`08/04/2025`) atau `YYYY-MM-DD`. Excel dengan pengaturan wilayah Amerika menulis `4/8/2025` (bulan dulu); tanggal seperti itu ditolak agar hari dan bulan tidak tertukar diam-diam. Simpan CSV dengan pengaturan wilayah Indonesia, atau ubah format sel tanggal ke `dd/mm/yyyy` sebelum menyimpan.
 
 Periksa saja, tanpa membuat XML:
 
@@ -50,7 +54,7 @@ Contoh keluaran bila ada masalah:
 
 ```text
 GALAT      invoices[0].transactionCode: Kode transaksi harus "01" sampai "10".
-PERINGATAN invoices[0].buyerName: Nama pembeli kosong. Coretax akan mengisinya dari data NPWP pembeli.
+PERINGATAN invoices[0].buyerName: Nama pembeli kosong. Coretax akan mengisinya dari data pembeli yang terdaftar.
 1 galat, 1 peringatan.
 XML tidak dibuat.
 ```
@@ -61,8 +65,9 @@ Kode keluar: `0` berhasil, `1` data memuat galat, `2` perintah atau berkas tidak
 
 ```ts
 import { buildTaxInvoiceXml, validateTaxInvoices } from 'coretax-xml'
+import type { TaxInvoiceBatch } from 'coretax-xml'
 
-const batch = {
+const batch: TaxInvoiceBatch = {
   sellerTin: '1090000000002325',
   invoices: [
     {
@@ -93,7 +98,7 @@ const batch = {
       ],
     },
   ],
-} as const
+}
 
 const issues = validateTaxInvoices(batch) // [] bila tidak ada masalah
 const xml = buildTaxInvoiceXml(batch) // melempar CoretaxValidationError bila ada galat
@@ -101,7 +106,7 @@ const xml = buildTaxInvoiceXml(batch) // melempar CoretaxValidationError bila ad
 
 - `validateTaxInvoices(batch)` tidak pernah melempar galat. Hasilnya daftar `{ path, code, message, severity }`.
 - `buildTaxInvoiceXml(batch)` memeriksa dulu. Bila ada masalah berjenis `error`, ia melempar `CoretaxValidationError` yang membawa daftar lengkapnya di `.issues`. Peringatan tidak menghentikannya.
-- `batchFromCsv(fakturCsv, detailCsv, sellerTin)` mengubah dua teks CSV menjadi `batch`.
+- `batchFromCsv(fakturCsv, detailCsv, sellerTin?)` mengubah dua teks CSV menjadi `batch`. `sellerTin` boleh dihilangkan bila CSV faktur diawali baris `NPWP Penjual`.
 
 ## Isian
 
@@ -111,7 +116,7 @@ Nama isian di JSON dan padanannya di templat Excel DJP.
 
 | JSON | Kolom Excel DJP | Wajib | Keterangan |
 | --- | --- | --- | --- |
-| `date` | Tanggal Faktur | Ya | `YYYY-MM-DD`. Di CSV boleh `DD/MM/YYYY`. |
+| `date` | Tanggal Faktur | Ya | `YYYY-MM-DD`. Di CSV boleh `DD/MM/YYYY` dua digit. |
 | `type` | Jenis Faktur | Tidak | Selalu `Normal` (bawaan). |
 | `transactionCode` | Kode Transaksi | Ya | `01` sampai `10`. |
 | `additionalInfo` | Keterangan Tambahan | 07, 08 | Kode `TD.005xx`. |
@@ -120,12 +125,12 @@ Nama isian di JSON dan padanannya di templat Excel DJP.
 | `reference` | Referensi | Tidak | |
 | `facilityStamp` | Cap Fasilitas | 07, 08 | Kode `TD.011xx`. |
 | `sellerIdTku` | ID TKU Penjual | Ya | 22 digit, diawali NPWP penjual. |
-| `buyerTin` | NPWP/NIK Pembeli | Ya | 16 digit. `0000000000000000` bila jenis ID bukan `TIN`. |
+| `buyerTin` | NPWP/NIK Pembeli | Ya | 16 digit. `0000000000000000` bila, dan hanya bila, jenis ID bukan `TIN`. |
 | `buyerIdType` | Jenis ID Pembeli | Ya | `TIN`, `National ID`, `Passport`, atau `Other ID`. |
-| `buyerCountry` | Negara Pembeli | Ya | Kode dari referensi DJP, misalnya `IDN`. |
-| `buyerDocumentNumber` | Nomor Dokumen Pembeli | Bukan `TIN` | |
-| `buyerName` | Nama Pembeli | Bukan `TIN` | Untuk `TIN`, Coretax mengisinya dari data NPWP. |
-| `buyerAddress` | Alamat Pembeli | Bukan `TIN` | Sama seperti nama. |
+| `buyerCountry` | Negara Pembeli | Ya | Kode dari referensi DJP, misalnya `IDN`. `IND` adalah India. |
+| `buyerDocumentNumber` | Nomor Dokumen Pembeli | Bukan `TIN` | Untuk `TIN`, `-` ditulis sebagai elemen kosong. |
+| `buyerName` | Nama Pembeli | Selain `TIN` dan `Passport` | Untuk `TIN` dan `Passport`, Coretax mengisinya dari data yang terdaftar. |
+| `buyerAddress` | Alamat Pembeli | Bukan `TIN` | Untuk `TIN`, Coretax mengisinya dari data NPWP. |
 | `buyerEmail` | Email Pembeli | Tidak | |
 | `buyerIdTku` | ID TKU Pembeli | Ya | 22 digit untuk `TIN`, selain itu `000000`. |
 
@@ -157,17 +162,19 @@ Angka boleh berupa bilangan (`15000.5`) atau teks (`"15000.50"`), paling banyak 
 - Kode transaksi, satuan ukur, negara, atau jenis ID pembeli tidak ada di referensi DJP.
 - Keterangan tambahan atau cap fasilitas kosong untuk kode transaksi 07 dan 08, tidak ada di daftar kode transaksi itu, atau diisi untuk kode transaksi lain.
 - Tanggal bukan tanggal yang ada, atau periode dokumen pendukung bukan `MMYYYY`.
-- Pembeli tanpa NPWP: NPWP tidak diisi nol, nomor dokumen, nama, atau alamat kosong, atau ID TKU bukan `000000`.
+- Pembeli tanpa NPWP: NPWP tidak diisi nol, nomor dokumen, nama (kecuali `Passport`), atau alamat kosong, atau ID TKU bukan `000000`.
+- Pembeli `TIN` dengan NPWP `0000000000000000`.
 - Angka negatif, lebih dari dua desimal, atau bilangan dengan galat pembulatan seperti `0.1 + 0.2`.
 - PPN tidak sama dengan tarif × DPP nilai lain, untuk kode transaksi 01, 04, dan 09.
-- Total diskon melebihi harga × jumlah; faktur tanpa barang/jasa; teks berisi karakter kontrol.
+- Total diskon melebihi harga × jumlah; faktur tanpa barang/jasa; teks berisi karakter yang tidak dapat ditulis ke XML.
 
 **Peringatan** (XML tetap dibuat):
 
 - DPP tidak sama dengan harga × jumlah − diskon.
 - PPN tidak sama dengan tarif × DPP nilai lain, untuk kode transaksi selain 01, 04, 09.
 - PPnBM tidak sama dengan tarif × DPP nilai lain.
-- Nama atau alamat pembeli ber-NPWP kosong; email yang tampaknya salah.
+- Nama atau alamat pembeli ber-NPWP kosong, atau nama pembeli `Passport` kosong; email yang tampaknya salah.
+- Pembeli ber-NPWP dengan negara selain `IDN`. Contoh XML DJP sendiri memakai `IND`, yang di daftar DJP berarti India.
 
 Selisih di bawah satu rupiah dianggap pembulatan dan tidak dilaporkan.
 
@@ -210,7 +217,7 @@ Catatan tentang sumbernya:
 
 ## Cakupan
 
-Versi ini hanya menangani Faktur Pajak Keluaran. Belum termasuk: retur, bukti potong, dokumen lain, lampiran SPT, dan membaca Excel secara langsung. Simpan Excel sebagai CSV untuk memakainya.
+Versi ini hanya menangani Faktur Pajak Keluaran. Belum termasuk: retur, bukti potong, dokumen lain, lampiran SPT, dan membaca Excel secara langsung. Simpan lembar `Faktur` dan `DetailFaktur` masing-masing sebagai CSV untuk memakainya.
 
 ## Ikut mengembangkan
 
@@ -248,6 +255,8 @@ const xml = buildTaxInvoiceXml(batch) // throws CoretaxValidationError on errors
 - Field names are English; the [field tables above](#isian) map each one to its column in DJP's Excel template.
 - Issues carry a `path` such as `invoices[0].items[2].vat`, a stable `code`, a message in Indonesian, and a `severity` of `error` or `warning`.
 - Amounts are numbers or strings with at most two decimals. Values with float noise are rejected, not rounded.
+- CSV input: DJP's `Faktur` sheet starts with an `NPWP Penjual` row, which supplies the seller NPWP (`--npwp` is then optional). Dates must be `DD/MM/YYYY` with two digits or `YYYY-MM-DD`; US-locale dates like `4/8/2025` are refused so day and month cannot swap silently.
+- DJP's own sample XML uses `IND` (India in DJP's list) as the country of a domestic buyer; this library warns and suggests `IDN`.
 - Reference tables (`UNITS`, `TRANSACTION_CODES`, `COUNTRIES`, `ADDITIONAL_INFO`, `FACILITY_STAMPS`, …) are generated from DJP's template v1.6.1 and exported.
 - Scope: output tax invoices only. Returns, withholding slips and direct Excel input are not covered yet.
 

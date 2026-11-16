@@ -144,7 +144,11 @@ describe('validateTaxInvoices', () => {
     expect(codes(batch({ ...passport, buyerIdTku: '1090000000002365000000' }))).toContain(
       'invoices[0].buyerIdTku:buyerIdTku.notZero',
     )
-    expect(codes(batch({ ...passport, buyerName: '' }), 'error')).toContain('invoices[0].buyerName:required')
+    // Keterangan: Coretax prefills the name for Passport buyers, but not for National ID.
+    expect(codes(batch({ ...passport, buyerName: '' }), 'warning')).toContain('invoices[0].buyerName:buyerName.empty')
+    expect(codes(batch({ ...passport, buyerIdType: 'National ID', buyerName: '' }), 'error')).toContain(
+      'invoices[0].buyerName:required',
+    )
   })
 
   test('an invoice needs at least one item', () => {

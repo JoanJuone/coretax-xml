@@ -16,7 +16,7 @@ export class CsvError extends Error {
  */
 export function parseCsv(text: string): string[][] {
   const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
-  const firstLine = source.split(/\r?\n/, 1)[0] ?? ''
+  const firstLine = source.split(/\r\n|\r|\n/, 1)[0] ?? ''
   const separator = !firstLine.includes(',') && firstLine.includes(';') ? ';' : ','
 
   const rows: string[][] = []
@@ -44,19 +44,23 @@ export function parseCsv(text: string): string[][] {
           quoted = false
         }
       } else {
-        if (ch === '\n') line++
+        if (ch === '\n' || (ch === '\r' && source[i + 1] !== '\n')) line++
         cell += ch
       }
-    } else if (ch === '"' && cell === '') {
+    } else if (ch === '"' && cell.trim() === '') {
+      // Spaces before an opening quote, as in `1, "x"`, are dropped.
+      cell = ''
       quoted = true
       quoteLine = line
     } else if (ch === separator) {
       row.push(cell)
       cell = ''
-    } else if (ch === '\n') {
+    } else if (ch === '\n' || ch === '\r') {
+      // CRLF, LF, and a lone CR (old Mac files) all end a line.
+      if (ch === '\r' && source[i + 1] === '\n') i++
       line++
       endRow()
-    } else if (ch !== '\r' || source[i + 1] !== '\n') {
+    } else {
       cell += ch
     }
   }
@@ -116,6 +120,10 @@ const ITEM_REQUIRED = (Object.keys(ITEM_COLUMNS) as Array<keyof typeof ITEM_COLU
 interface Sheet<K extends string> {
   /** Data rows as records keyed by field name; a missing column gives `''`. */
   records: Array<Record<K, string>>
+  /** The NPWP from a leading `NPWP Penjual` row, as in DJP's `Faktur` sheet. */
+  sellerTin: string | undefined
+  /** Line number of the first data row, counting non-blank lines. */
+  firstLine: number
 }
 
 function readSheet<K extends string>(
@@ -125,6 +133,12 @@ function readSheet<K extends string>(
   what: string,
 ): Sheet<K> {
   const rows = parseCsv(csv)
+  let sellerTin: string | undefined
+  // DJP's Faktur sheet starts with "NPWP Penjual,,<NPWP>" above the headers.
+  if ((rows[0]?.[0] ?? '').trim().toLowerCase() === 'npwp penjual') {
+    sellerTin = rows[0]!.slice(1).map((cell) => cell.trim()).find((cell) => cell !== '')
+    rows.shift()
+  }
   const header = rows[0]
   if (!header) throw new CsvError(`berkas ${what} kosong.`)
 
@@ -147,17 +161,28 @@ function readSheet<K extends string>(
     }
     records.push(record)
   }
-  return { records }
+  return { records, sellerTin, firstLine: sellerTin === undefined ? 2 : 3 }
 }
 
 const optional = (value: string): string | undefined => (value === '' ? undefined : value)
 
-/** `08/04/2025` → `2025-04-08`. Anything else is passed on for the validator to judge. */
-function isoDate(value: string): string {
-  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value)
-  return match
-    ? `${match[3]}-${(match[2] as string).padStart(2, '0')}-${(match[1] as string).padStart(2, '0')}`
-    : value
+/**
+ * `08/04/2025` → `2025-04-08`; `2025-04-08 00:00:00` → `2025-04-08`.
+ * Dates without leading zeros, such as `4/8/2025`, are what Excel writes under
+ * a US locale, where day and month are swapped, so they are refused. Anything
+ * else is passed on for the validator to judge.
+ */
+function isoDate(value: string, line: number): string {
+  const dmy = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value)
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`
+  const iso = /^(\d{4}-\d{2}-\d{2})(?:[ T]00:00(?::00)?)?$/.exec(value)
+  if (iso) return iso[1] as string
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(value)) {
+    throw new CsvError(
+      `berkas faktur baris ${line}: tanggal "${value}" tidak jelas. Tulis sebagai DD/MM/YYYY dengan dua digit, misalnya 08/04/2025, atau YYYY-MM-DD.`,
+    )
+  }
+  return value
 }
 
 /** `1500,5` → `1500.5`, for files written with a decimal comma. */
@@ -168,23 +193,34 @@ const decimal = (value: string): string => (/^\d+,\d{1,2}$/.test(value) ? value.
  * `DetailFaktur` sheets of DJP's Excel template, joined on the `Baris` column.
  *
  * Column order and letter case do not matter and extra columns are ignored.
- * `Tanggal Faktur` may be `DD/MM/YYYY` or `YYYY-MM-DD`. The result still has
- * to go through `validateTaxInvoices` or `buildTaxInvoiceXml`.
+ * `Tanggal Faktur` may be `DD/MM/YYYY` (two-digit day and month) or
+ * `YYYY-MM-DD`. The invoices file may start with the `NPWP Penjual` row of
+ * DJP's sheet; `sellerTin` can then be left out. The result still has to go
+ * through `validateTaxInvoices` or `buildTaxInvoiceXml`.
  */
-export function batchFromCsv(invoicesCsv: string, itemsCsv: string, sellerTin: string): TaxInvoiceBatch {
+export function batchFromCsv(invoicesCsv: string, itemsCsv: string, sellerTin?: string): TaxInvoiceBatch {
   const invoiceSheet = readSheet<keyof typeof INVOICE_COLUMNS>(invoicesCsv, INVOICE_COLUMNS, INVOICE_REQUIRED, 'faktur')
   const itemSheet = readSheet<keyof typeof ITEM_COLUMNS>(itemsCsv, ITEM_COLUMNS, ITEM_REQUIRED, 'detail faktur')
 
+  const fileTin = invoiceSheet.sellerTin
+  if (sellerTin !== undefined && fileTin !== undefined && sellerTin !== fileTin) {
+    throw new CsvError(`NPWP penjual ${sellerTin} berbeda dengan baris "NPWP Penjual" di berkas faktur (${fileTin}).`)
+  }
+  const seller = sellerTin ?? fileTin
+  if (seller === undefined) {
+    throw new CsvError('NPWP penjual belum diberikan: isi baris "NPWP Penjual" di berkas faktur atau pakai --npwp.')
+  }
+
   const byRow = new Map<string, TaxInvoice>()
   invoiceSheet.records.forEach((record, index) => {
-    const line = index + 2
+    const line = index + invoiceSheet.firstLine
     if (record.row === '') throw new CsvError(`berkas faktur baris ${line}: kolom "Baris" kosong.`)
     if (byRow.has(record.row)) {
       throw new CsvError(`berkas faktur baris ${line}: Baris "${record.row}" muncul lebih dari sekali.`)
     }
     const isTin = record.buyerIdType === 'TIN'
     byRow.set(record.row, {
-      date: isoDate(record.date),
+      date: isoDate(record.date, line),
       type: optional(record.type) as 'Normal' | undefined,
       // Spreadsheets drop the leading zero of "04".
       transactionCode: /^\d$/.test(record.transactionCode) ? `0${record.transactionCode}` : record.transactionCode,
@@ -209,7 +245,7 @@ export function batchFromCsv(invoicesCsv: string, itemsCsv: string, sellerTin: s
   if (byRow.size === 0) throw new CsvError('berkas faktur tidak memuat satu pun faktur.')
 
   itemSheet.records.forEach((record, index) => {
-    const line = index + 2
+    const line = index + itemSheet.firstLine
     const invoice = byRow.get(record.row)
     if (!invoice) {
       throw new CsvError(
@@ -233,5 +269,5 @@ export function batchFromCsv(invoicesCsv: string, itemsCsv: string, sellerTin: s
     })
   })
 
-  return { sellerTin, invoices: [...byRow.values()] }
+  return { sellerTin: seller, invoices: [...byRow.values()] }
 }

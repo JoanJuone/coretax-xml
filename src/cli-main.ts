@@ -17,9 +17,9 @@ Periksa data Faktur Pajak Keluaran dan buat berkas XML untuk impor ke Coretax DJ
 
 Pemakaian:
   coretax-xml faktur <masukan.json> [-o keluaran.xml]
-  coretax-xml faktur --faktur <faktur.csv> --detail <detail.csv> --npwp <NPWP 16 digit> [-o keluaran.xml]
+  coretax-xml faktur --faktur <faktur.csv> --detail <detail.csv> [--npwp <NPWP 16 digit>] [-o keluaran.xml]
   coretax-xml validate <masukan.json>
-  coretax-xml validate --faktur <faktur.csv> --detail <detail.csv> --npwp <NPWP 16 digit>
+  coretax-xml validate --faktur <faktur.csv> --detail <detail.csv> [--npwp <NPWP 16 digit>]
 
 Perintah:
   faktur      Periksa data lalu tulis XML. Tanpa -o, XML ditulis ke layar.
@@ -29,7 +29,8 @@ Pilihan:
   -o, --output <berkas>   Berkas XML keluaran
   --faktur <berkas>       CSV dengan kolom seperti lembar "Faktur" templat Excel DJP
   --detail <berkas>       CSV dengan kolom seperti lembar "DetailFaktur"
-  --npwp <angka>          NPWP penjual, 16 digit (untuk masukan CSV)
+  --npwp <angka>          NPWP penjual, 16 digit, bila CSV faktur tidak
+                          diawali baris "NPWP Penjual"
   -h, --help              Tampilkan bantuan ini
   -v, --version           Tampilkan versi
 
@@ -88,9 +89,15 @@ function read(io: Io, path: string): string {
 
 function loadBatch(io: Io, parsed: Parsed): unknown {
   const { faktur, detail, npwp } = parsed.options
+  if (parsed.positional.length > 1) {
+    throw new UsageError(`Hanya satu berkas masukan; "${parsed.positional[1]}" tidak dipakai.`)
+  }
   if (faktur !== undefined || detail !== undefined || npwp !== undefined) {
-    if (faktur === undefined || detail === undefined || npwp === undefined) {
-      throw new UsageError('Masukan CSV membutuhkan --faktur, --detail, dan --npwp sekaligus.')
+    if (parsed.positional.length > 0) {
+      throw new UsageError('Pilih salah satu: berkas JSON atau --faktur dan --detail, jangan keduanya.')
+    }
+    if (faktur === undefined || detail === undefined) {
+      throw new UsageError('Masukan CSV membutuhkan --faktur dan --detail sekaligus.')
     }
     return batchFromCsv(read(io, faktur), read(io, detail), npwp)
   }

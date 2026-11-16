@@ -9,6 +9,7 @@ import {
   UNITS,
 } from './reference/index'
 import type { Issue } from './types'
+import { UNREPRESENTABLE } from './chars'
 
 type Fields = Record<string, unknown>
 
@@ -17,8 +18,7 @@ const STRICT_VAT_CODES = ['01', '04', '09']
 const ZERO_TIN = '0000000000000000'
 const ZERO_ID_TKU = '000000'
 const ONE_RUPIAH = 100n
-// eslint-disable-next-line no-control-regex
-const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/
+const isUnsafeText = (value: string): boolean => UNREPRESENTABLE.test(value) || value.includes('\u007F')
 
 function isRecord(value: unknown): value is Fields {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -59,7 +59,7 @@ class Report {
       this.error(path, 'text.type', `${label} harus berupa teks.`)
       return undefined
     }
-    if (CONTROL.test(value)) {
+    if (isUnsafeText(value)) {
       this.error(path, 'text.control', `${label} memuat karakter kontrol yang tidak boleh ada di XML.`)
     }
     return value
@@ -259,10 +259,18 @@ function checkInvoice(report: Report, path: string, invoice: unknown, sellerTin:
       'buyerTin.notZero',
       `NPWP/NIK pembeli diisi ${ZERO_TIN} bila jenis ID pembeli bukan TIN.`,
     )
+  } else if (hasTin && buyerTin === ZERO_TIN) {
+    report.error(at('buyerTin'), 'buyerTin.zero', `NPWP pembeli ${ZERO_TIN} hanya untuk jenis ID pembeli selain TIN.`)
   }
 
   if (typeof invoice.buyerCountry !== 'string' || !COUNTRIES.has(invoice.buyerCountry)) {
     report.error(at('buyerCountry'), 'country.unknown', 'Negara pembeli harus berupa kode dari referensi DJP, misalnya "IDN".')
+  } else if (hasTin && invoice.buyerCountry !== 'IDN') {
+    report.warning(
+      at('buyerCountry'),
+      'country.notIndonesia',
+      `Pembeli ber-NPWP biasanya berada di Indonesia ("IDN"), tetapi tertulis "${invoice.buyerCountry}" (${COUNTRIES.get(invoice.buyerCountry)}).`,
+    )
   }
 
   const documentNumber = report.text(at('buyerDocumentNumber'), invoice.buyerDocumentNumber, 'Nomor dokumen pembeli')
@@ -270,13 +278,14 @@ function checkInvoice(report: Report, path: string, invoice: unknown, sellerTin:
     report.error(at('buyerDocumentNumber'), 'required', 'Nomor dokumen pembeli wajib diisi bila jenis ID pembeli bukan TIN.')
   }
 
-  for (const [field, label] of [
-    ['buyerName', 'Nama pembeli'],
-    ['buyerAddress', 'Alamat pembeli'],
+  // Keterangan: Coretax prefills the name for TIN and Passport buyers, the address for TIN buyers only.
+  for (const [field, label, prefilled] of [
+    ['buyerName', 'Nama pembeli', hasTin || buyerIdType === 'Passport'],
+    ['buyerAddress', 'Alamat pembeli', hasTin],
   ] as const) {
     if (report.text(at(field), invoice[field], label) !== undefined || !isBlank(invoice[field])) continue
-    if (hasTin) {
-      report.warning(at(field), `${field}.empty`, `${label} kosong. Coretax akan mengisinya dari data NPWP pembeli.`)
+    if (prefilled) {
+      report.warning(at(field), `${field}.empty`, `${label} kosong. Coretax akan mengisinya dari data pembeli yang terdaftar.`)
     } else {
       report.error(at(field), 'required', `${label} wajib diisi bila jenis ID pembeli bukan TIN.`)
     }

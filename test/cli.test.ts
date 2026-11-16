@@ -109,7 +109,7 @@ describe('cli', () => {
       [['faktur', 'missing.json'], /tidak dapat dibaca/],
       [['faktur', 'bad.json'], /bukan JSON yang sah/],
       [['faktur'], /Berkas masukan belum disebutkan/],
-      [['faktur', '--faktur', 'f.csv'], /--faktur, --detail, dan --npwp/],
+      [['faktur', '--faktur', 'f.csv'], /--faktur dan --detail/],
       [['faktur', 'in.json', '-o'], /-o membutuhkan nilai/],
       [['faktur', 'in.json', '--bogus'], /Pilihan tidak dikenal: --bogus/],
       [['frobnicate'], /Perintah tidak dikenal: frobnicate/],
