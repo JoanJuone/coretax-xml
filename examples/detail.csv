@@ -1,0 +1,5 @@
+Baris,Barang/Jasa,Kode Barang Jasa,Nama Barang/Jasa,Nama Satuan Ukur,Harga Satuan,Jumlah Barang Jasa,Total Diskon,DPP,DPP Nilai Lain,Tarif PPN,PPN,Tarif PPnBM,PPnBM
+1,A,000000,Barang ABC,UM.0018,12000000,10,0,120000000,110000000,12,13200000,0,0
+1,B,000000,Jasa pemasangan,UM.0030,2400000,1,0,2400000,2200000,12,264000,0,0
+2,A,000000,Barang EFG,UM.0018,600000,2,0,1200000,1100000,12,132000,0,0
+END

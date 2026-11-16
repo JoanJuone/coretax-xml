@@ -1,3 +1,4 @@
+export { batchFromCsv, CsvError, parseCsv } from './csv'
 export type { Amount } from './money'
 export {
   ADDITIONAL_INFO,
@@ -13,3 +14,4 @@ export type { BuyerIdType, GoodService, Issue, TaxInvoice, TaxInvoiceBatch } fro
 export { validateTaxInvoices } from './validate'
 export { buildTaxInvoiceXml, CoretaxValidationError } from './xml'
 export type { BuildOptions } from './xml'
+export { VERSION } from './version'

@@ -1,0 +1,34 @@
+{
+  "sellerTin": "1090000000002325",
+  "invoices": [
+    {
+      "date": "2025-04-08",
+      "transactionCode": "04",
+      "reference": "INV-2025-0001",
+      "sellerIdTku": "1090000000002325000000",
+      "buyerTin": "1090000000002365",
+      "buyerIdType": "TIN",
+      "buyerCountry": "IDN",
+      "buyerName": "PT Contoh Pembeli",
+      "buyerAddress": "Jalan Bandung No. 1",
+      "buyerEmail": "keuangan@contoh.co.id",
+      "buyerIdTku": "1090000000002365000000",
+      "items": [
+        {
+          "kind": "A",
+          "name": "Barang ABC",
+          "unit": "UM.0018",
+          "price": 12000000,
+          "quantity": 10,
+          "totalDiscount": 0,
+          "taxBase": 120000000,
+          "otherTaxBase": 110000000,
+          "vatRate": 12,
+          "vat": 13200000,
+          "stlgRate": 0,
+          "stlg": 0
+        }
+      ]
+    }
+  ]
+}
