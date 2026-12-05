@@ -1,7 +1,7 @@
-# coretax-xml
+﻿# coretax-xml
 
 [![CI](https://github.com/FSA-G/coretax-xml/actions/workflows/ci.yml/badge.svg)](https://github.com/FSA-G/coretax-xml/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/coretax-xml.svg)](https://www.npmjs.com/package/coretax-xml)
+[![npm](https://img.shields.io/npm/v/coretax-xml.svg)](https://www.npmjs.com/package/@joanjuone/coretax-xml)
 [![license](https://img.shields.io/npm/l/coretax-xml.svg)](LICENSE)
 
 Periksa data **Faktur Pajak Keluaran** dan buat berkas XML untuk diimpor ke **Coretax DJP**, dari JSON atau CSV. Pustaka dan alat baris perintah, tanpa dependensi.
@@ -21,7 +21,7 @@ Pustaka ini membuat XML yang sama langsung dari data Anda, dan memeriksa aturan 
 ## Pasang
 
 ```bash
-npm install coretax-xml
+npm install @joanjuone/coretax-xml
 ```
 
 Butuh Node.js 18 atau lebih baru.
@@ -31,13 +31,13 @@ Butuh Node.js 18 atau lebih baru.
 Dari JSON:
 
 ```bash
-npx coretax-xml faktur faktur.json -o faktur.xml
+npx @joanjuone/coretax-xml faktur faktur.json -o faktur.xml
 ```
 
 Dari dua berkas CSV yang kolomnya sama dengan lembar `Faktur` dan `DetailFaktur` di templat Excel DJP:
 
 ```bash
-npx coretax-xml faktur --faktur faktur.csv --detail detail.csv -o faktur.xml
+npx @joanjuone/coretax-xml faktur --faktur faktur.csv --detail detail.csv -o faktur.xml
 ```
 
 Lembar `Faktur` DJP diawali baris `NPWP Penjual`; NPWP penjual diambil dari situ. Bila baris itu tidak ada, tambahkan `--npwp 1090000000002325`.
@@ -47,7 +47,7 @@ Tanggal di CSV ditulis `DD/MM/YYYY` dengan dua digit (`08/04/2025`) atau `YYYY-M
 Periksa saja, tanpa membuat XML:
 
 ```bash
-npx coretax-xml validate faktur.json
+npx @joanjuone/coretax-xml validate faktur.json
 ```
 
 Contoh keluaran bila ada masalah:
@@ -165,14 +165,14 @@ Angka boleh berupa bilangan (`15000.5`) atau teks (`"15000.50"`), paling banyak 
 - Pembeli tanpa NPWP: NPWP tidak diisi nol, nomor dokumen, nama (kecuali `Passport`), atau alamat kosong, atau ID TKU bukan `000000`.
 - Pembeli `TIN` dengan NPWP `0000000000000000`.
 - Angka negatif, lebih dari dua desimal, atau bilangan dengan galat pembulatan seperti `0.1 + 0.2`.
-- PPN tidak sama dengan tarif × DPP nilai lain, untuk kode transaksi 01, 04, dan 09.
-- Total diskon melebihi harga × jumlah; faktur tanpa barang/jasa; teks berisi karakter yang tidak dapat ditulis ke XML.
+- PPN tidak sama dengan tarif Ã— DPP nilai lain, untuk kode transaksi 01, 04, dan 09.
+- Total diskon melebihi harga Ã— jumlah; faktur tanpa barang/jasa; teks berisi karakter yang tidak dapat ditulis ke XML.
 
 **Peringatan** (XML tetap dibuat):
 
-- DPP tidak sama dengan harga × jumlah − diskon.
-- PPN tidak sama dengan tarif × DPP nilai lain, untuk kode transaksi selain 01, 04, 09.
-- PPnBM tidak sama dengan tarif × DPP nilai lain.
+- DPP tidak sama dengan harga Ã— jumlah âˆ’ diskon.
+- PPN tidak sama dengan tarif Ã— DPP nilai lain, untuk kode transaksi selain 01, 04, 09.
+- PPnBM tidak sama dengan tarif Ã— DPP nilai lain.
 - Nama atau alamat pembeli ber-NPWP kosong, atau nama pembeli `Passport` kosong; email yang tampaknya salah.
 - Pembeli ber-NPWP dengan negara selain `IDN`. Contoh XML DJP sendiri memakai `IND`, yang di daftar DJP berarti India.
 
@@ -236,13 +236,13 @@ Validate Indonesian **output tax invoices** (Faktur Pajak Keluaran) and generate
 > **Status: experimental (0.x).** The output matches DJP's official sample file character for character, and the rules come from DJP's Excel template. No one has yet reported importing a file made by this library into Coretax. Not affiliated with the Directorate General of Taxes; not tax advice.
 
 ```bash
-npm install coretax-xml
+npm install @joanjuone/coretax-xml
 ```
 
 ```bash
-npx coretax-xml faktur faktur.json -o faktur.xml
-npx coretax-xml faktur --faktur faktur.csv --detail detail.csv --npwp 1090000000002325 -o faktur.xml
-npx coretax-xml validate faktur.json
+npx @joanjuone/coretax-xml faktur faktur.json -o faktur.xml
+npx @joanjuone/coretax-xml faktur --faktur faktur.csv --detail detail.csv --npwp 1090000000002325 -o faktur.xml
+npx @joanjuone/coretax-xml validate faktur.json
 ```
 
 ```ts
@@ -257,7 +257,7 @@ const xml = buildTaxInvoiceXml(batch) // throws CoretaxValidationError on errors
 - Amounts are numbers or strings with at most two decimals. Values with float noise are rejected, not rounded.
 - CSV input: DJP's `Faktur` sheet starts with an `NPWP Penjual` row, which supplies the seller NPWP (`--npwp` is then optional). Dates must be `DD/MM/YYYY` with two digits or `YYYY-MM-DD`; US-locale dates like `4/8/2025` are refused so day and month cannot swap silently.
 - DJP's own sample XML uses `IND` (India in DJP's list) as the country of a domestic buyer; this library warns and suggests `IDN`.
-- Reference tables (`UNITS`, `TRANSACTION_CODES`, `COUNTRIES`, `ADDITIONAL_INFO`, `FACILITY_STAMPS`, …) are generated from DJP's template v1.6.1 and exported.
+- Reference tables (`UNITS`, `TRANSACTION_CODES`, `COUNTRIES`, `ADDITIONAL_INFO`, `FACILITY_STAMPS`, â€¦) are generated from DJP's template v1.6.1 and exported.
 - Scope: output tax invoices only. Returns, withholding slips and direct Excel input are not covered yet.
 
 ## License
