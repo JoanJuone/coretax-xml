@@ -1,65 +1,65 @@
 {
-  "name": "coretax-xml",
-  "version": "0.1.0",
-  "description": "Periksa data Faktur Pajak Keluaran dan buat berkas XML untuk impor ke Coretax DJP. Validate Indonesian output tax invoices and generate Coretax import XML.",
-  "keywords": [
-    "coretax",
-    "djp",
-    "pajak",
-    "faktur-pajak",
-    "e-faktur",
-    "ppn",
-    "xml",
-    "indonesia",
-    "tax",
-    "vat"
-  ],
-  "license": "MIT",
-  "author": "FSA-G",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/FSA-G/coretax-xml.git"
-  },
-  "bugs": {
-    "url": "https://github.com/FSA-G/coretax-xml/issues"
-  },
-  "homepage": "https://github.com/FSA-G/coretax-xml#readme",
-  "type": "module",
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      },
-      "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
-      }
-    }
-  },
-  "files": [
-    "dist"
-  ],
-  "sideEffects": false,
-  "engines": {
-    "node": ">=18"
-  },
-  "scripts": {
-    "build": "tsup",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build"
-  },
-  "devDependencies": {
-    "tsup": "^8.3.0",
-    "typescript": "^5.6.0",
-    "vitest": "^2.1.0",
-    "@types/node": "^18.19.0"
-  },
-  "bin": {
-    "coretax-xml": "./dist/cli.js"
-  }
+    "name":  "@joanjuone/coretax-xml",
+    "version":  "0.2.0",
+    "description":  "Periksa data Faktur Pajak Keluaran dan buat berkas XML untuk impor ke Coretax DJP. Validate Indonesian output tax invoices and generate Coretax import XML.",
+    "keywords":  [
+                     "coretax",
+                     "djp",
+                     "pajak",
+                     "faktur-pajak",
+                     "e-faktur",
+                     "ppn",
+                     "xml",
+                     "indonesia",
+                     "tax",
+                     "vat"
+                 ],
+    "license":  "MIT",
+    "author":  "FSA-G",
+    "repository":  {
+                       "type":  "git",
+                       "url":  "git+https://github.com/JoanJuone/coretax-xml.git"
+                   },
+    "bugs":  {
+                 "url":  "https://github.com/FSA-G/coretax-xml/issues"
+             },
+    "homepage":  "https://github.com/FSA-G/coretax-xml#readme",
+    "type":  "module",
+    "main":  "./dist/index.cjs",
+    "module":  "./dist/index.js",
+    "types":  "./dist/index.d.ts",
+    "exports":  {
+                    ".":  {
+                              "import":  {
+                                             "types":  "./dist/index.d.ts",
+                                             "default":  "./dist/index.js"
+                                         },
+                              "require":  {
+                                              "types":  "./dist/index.d.cts",
+                                              "default":  "./dist/index.cjs"
+                                          }
+                          }
+                },
+    "files":  [
+                  "dist"
+              ],
+    "sideEffects":  false,
+    "engines":  {
+                    "node":  "\u003e=18"
+                },
+    "scripts":  {
+                    "build":  "tsup",
+                    "test":  "vitest run",
+                    "typecheck":  "tsc --noEmit",
+                    "prepublishOnly":  "npm run typecheck \u0026\u0026 npm test \u0026\u0026 npm run build"
+                },
+    "devDependencies":  {
+                            "tsup":  "^8.3.0",
+                            "typescript":  "^5.6.0",
+                            "vitest":  "^2.1.0",
+                            "@types/node":  "^18.19.0"
+                        },
+    "bin":  {
+                "coretax-xml":  "./dist/cli.js"
+            }
 }
