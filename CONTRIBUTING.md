@@ -15,7 +15,7 @@ Hapus dulu NPWP, nama, alamat, dan nilai transaksi yang asli sebelum menempelkan
 ## Menyiapkan
 
 ```bash
-git clone https://github.com/FSA-G/coretax-xml.git
+git clone https://github.com/JoanJuone/coretax-xml.git
 cd coretax-xml
 npm install
 npm test

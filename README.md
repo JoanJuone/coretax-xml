@@ -1,14 +1,14 @@
-﻿# coretax-xml
+# coretax-xml
 
-[![CI](https://github.com/FSA-G/coretax-xml/actions/workflows/ci.yml/badge.svg)](https://github.com/FSA-G/coretax-xml/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/coretax-xml.svg)](https://www.npmjs.com/package/@joanjuone/coretax-xml)
-[![license](https://img.shields.io/npm/l/coretax-xml.svg)](LICENSE)
+[![CI](https://github.com/JoanJuone/coretax-xml/actions/workflows/ci.yml/badge.svg)](https://github.com/JoanJuone/coretax-xml/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@joanjuone/coretax-xml.svg)](https://www.npmjs.com/package/@joanjuone/coretax-xml)
+[![license](https://img.shields.io/npm/l/@joanjuone/coretax-xml.svg)](LICENSE)
 
 Periksa data **Faktur Pajak Keluaran** dan buat berkas XML untuk diimpor ke **Coretax DJP**, dari JSON atau CSV. Pustaka dan alat baris perintah, tanpa dependensi.
 
 [English below](#english).
 
-> **Status: percobaan (0.x).** Keluaran pustaka ini sama persis, karakter demi karakter, dengan berkas contoh resmi DJP, dan aturannya diambil dari templat Excel DJP. Namun belum ada laporan bahwa berkas hasil pustaka ini berhasil diimpor ke Coretax. Periksa hasilnya sebelum mengunggah, dan [laporkan hasil impor Anda](https://github.com/FSA-G/coretax-xml/issues/new/choose).
+> **Status: percobaan (0.x).** Keluaran pustaka ini sama persis, karakter demi karakter, dengan berkas contoh resmi DJP, dan aturannya diambil dari templat Excel DJP. Namun belum ada laporan bahwa berkas hasil pustaka ini berhasil diimpor ke Coretax. Periksa hasilnya sebelum mengunggah, dan [laporkan hasil impor Anda](https://github.com/JoanJuone/coretax-xml/issues/new/choose).
 >
 > Proyek ini tidak berafiliasi dengan Direktorat Jenderal Pajak dan bukan nasihat perpajakan.
 
@@ -64,8 +64,8 @@ Kode keluar: `0` berhasil, `1` data memuat galat, `2` perintah atau berkas tidak
 ## Pakai dari kode
 
 ```ts
-import { buildTaxInvoiceXml, validateTaxInvoices } from 'coretax-xml'
-import type { TaxInvoiceBatch } from 'coretax-xml'
+import { buildTaxInvoiceXml, validateTaxInvoices } from '@joanjuone/coretax-xml'
+import type { TaxInvoiceBatch } from '@joanjuone/coretax-xml'
 
 const batch: TaxInvoiceBatch = {
   sellerTin: '1090000000002325',
@@ -165,14 +165,14 @@ Angka boleh berupa bilangan (`15000.5`) atau teks (`"15000.50"`), paling banyak 
 - Pembeli tanpa NPWP: NPWP tidak diisi nol, nomor dokumen, nama (kecuali `Passport`), atau alamat kosong, atau ID TKU bukan `000000`.
 - Pembeli `TIN` dengan NPWP `0000000000000000`.
 - Angka negatif, lebih dari dua desimal, atau bilangan dengan galat pembulatan seperti `0.1 + 0.2`.
-- PPN tidak sama dengan tarif Ã— DPP nilai lain, untuk kode transaksi 01, 04, dan 09.
-- Total diskon melebihi harga Ã— jumlah; faktur tanpa barang/jasa; teks berisi karakter yang tidak dapat ditulis ke XML.
+- PPN tidak sama dengan tarif × DPP nilai lain, untuk kode transaksi 01, 04, dan 09.
+- Total diskon melebihi harga × jumlah; faktur tanpa barang/jasa; teks berisi karakter yang tidak dapat ditulis ke XML.
 
 **Peringatan** (XML tetap dibuat):
 
-- DPP tidak sama dengan harga Ã— jumlah âˆ’ diskon.
-- PPN tidak sama dengan tarif Ã— DPP nilai lain, untuk kode transaksi selain 01, 04, 09.
-- PPnBM tidak sama dengan tarif Ã— DPP nilai lain.
+- DPP tidak sama dengan harga × jumlah − diskon.
+- PPN tidak sama dengan tarif × DPP nilai lain, untuk kode transaksi selain 01, 04, 09.
+- PPnBM tidak sama dengan tarif × DPP nilai lain.
 - Nama atau alamat pembeli ber-NPWP kosong, atau nama pembeli `Passport` kosong; email yang tampaknya salah.
 - Pembeli ber-NPWP dengan negara selain `IDN`. Contoh XML DJP sendiri memakai `IND`, yang di daftar DJP berarti India.
 
@@ -183,7 +183,7 @@ Selisih di bawah satu rupiah dianggap pembulatan dan tidak dilaporkan.
 Semua daftar kode ikut diekspor sebagai `Map`:
 
 ```ts
-import { UNITS, TRANSACTION_CODES, COUNTRIES, ADDITIONAL_INFO, FACILITY_STAMPS } from 'coretax-xml'
+import { UNITS, TRANSACTION_CODES, COUNTRIES, ADDITIONAL_INFO, FACILITY_STAMPS } from '@joanjuone/coretax-xml'
 
 UNITS.get('UM.0018') // 'Unit'
 ADDITIONAL_INFO['07'].get('TD.00501') // '1 - untuk Kawasan Bebas'
@@ -246,7 +246,7 @@ npx @joanjuone/coretax-xml validate faktur.json
 ```
 
 ```ts
-import { buildTaxInvoiceXml, validateTaxInvoices } from 'coretax-xml'
+import { buildTaxInvoiceXml, validateTaxInvoices } from '@joanjuone/coretax-xml'
 
 const issues = validateTaxInvoices(batch) // never throws
 const xml = buildTaxInvoiceXml(batch) // throws CoretaxValidationError on errors
@@ -257,7 +257,7 @@ const xml = buildTaxInvoiceXml(batch) // throws CoretaxValidationError on errors
 - Amounts are numbers or strings with at most two decimals. Values with float noise are rejected, not rounded.
 - CSV input: DJP's `Faktur` sheet starts with an `NPWP Penjual` row, which supplies the seller NPWP (`--npwp` is then optional). Dates must be `DD/MM/YYYY` with two digits or `YYYY-MM-DD`; US-locale dates like `4/8/2025` are refused so day and month cannot swap silently.
 - DJP's own sample XML uses `IND` (India in DJP's list) as the country of a domestic buyer; this library warns and suggests `IDN`.
-- Reference tables (`UNITS`, `TRANSACTION_CODES`, `COUNTRIES`, `ADDITIONAL_INFO`, `FACILITY_STAMPS`, â€¦) are generated from DJP's template v1.6.1 and exported.
+- Reference tables (`UNITS`, `TRANSACTION_CODES`, `COUNTRIES`, `ADDITIONAL_INFO`, `FACILITY_STAMPS`, …) are generated from DJP's template v1.6.1 and exported.
 - Scope: output tax invoices only. Returns, withholding slips and direct Excel input are not covered yet.
 
 ## License

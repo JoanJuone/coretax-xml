@@ -30,6 +30,6 @@ body:
     id: version
     attributes:
       label: Versi coretax-xml
-      placeholder: 0.1.0
+      placeholder: 0.2.1
     validations:
       required: true

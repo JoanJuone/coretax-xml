@@ -1,4 +1,16 @@
-﻿# Changelog
+# Changelog
+
+## 0.2.1
+
+Perbaikan panduan. Kode pustaka tidak berubah.
+
+- Contoh kode di README memakai nama paket yang benar, `@joanjuone/coretax-xml`.
+- Lencana, tautan isu, dan alamat `git clone` mengarah ke `JoanJuone/coretax-xml`.
+- Tanda baca yang rusak di panduan, misalnya `×` dan `…`, sudah benar.
+
+## 0.2.0
+
+- Paket diterbitkan sebagai `@joanjuone/coretax-xml`. Fungsi dan hasilnya sama dengan 0.1.0.
 
 ## 0.1.0
 

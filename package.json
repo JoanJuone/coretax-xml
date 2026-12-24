@@ -1,6 +1,6 @@
 {
     "name":  "@joanjuone/coretax-xml",
-    "version":  "0.2.0",
+    "version":  "0.2.1",
     "description":  "Periksa data Faktur Pajak Keluaran dan buat berkas XML untuk impor ke Coretax DJP. Validate Indonesian output tax invoices and generate Coretax import XML.",
     "keywords":  [
                      "coretax",
@@ -21,9 +21,9 @@
                        "url":  "git+https://github.com/JoanJuone/coretax-xml.git"
                    },
     "bugs":  {
-                 "url":  "https://github.com/FSA-G/coretax-xml/issues"
+                 "url":  "https://github.com/JoanJuone/coretax-xml/issues"
              },
-    "homepage":  "https://github.com/FSA-G/coretax-xml#readme",
+    "homepage":  "https://github.com/JoanJuone/coretax-xml#readme",
     "type":  "module",
     "main":  "./dist/index.cjs",
     "module":  "./dist/index.js",
